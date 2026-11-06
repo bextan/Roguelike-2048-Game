@@ -1,4 +1,15 @@
+mod board;
+
+use board::{Board, Tile};
 use macroquad::prelude::*;
+
+const BOARD_X: f32 = 40.0;
+const BOARD_Y: f32 = 170.0;
+const BOARD_PX: f32 = 480.0;
+const GAP: f32 = 8.0;
+
+const BACKGROUND: Color = Color::new(0.98, 0.97, 0.94, 1.0);
+const DARK: Color = Color::new(0.47, 0.43, 0.40, 1.0);
 
 fn conf() -> Conf {
     Conf {
@@ -12,9 +23,73 @@ fn conf() -> Conf {
 
 #[macroquad::main(conf)]
 async fn main() {
+    macroquad::rand::srand(macroquad::miniquad::date::now() as u64);
+    let mut board = Board::new(4);
+    board.place_random(Tile::Num(2));
+    board.place_random(Tile::Num(2));
+
     loop {
-        clear_background(Color::new(0.98, 0.97, 0.94, 1.0));
-        draw_text("ROGUELIKE 2048", 40.0, 55.0, 44.0, DARKGRAY);
+        draw(&board);
         next_frame().await;
+    }
+}
+
+fn cell_rect(size: usize, r: usize, c: usize) -> Rect {
+    let cell = (BOARD_PX - GAP * (size as f32 + 1.0)) / size as f32;
+    Rect::new(
+        BOARD_X + GAP + c as f32 * (cell + GAP),
+        BOARD_Y + GAP + r as f32 * (cell + GAP),
+        cell,
+        cell,
+    )
+}
+
+fn draw_centered(text: &str, cx: f32, cy: f32, font_size: f32, color: Color) {
+    let size = measure_text(text, None, font_size as u16, 1.0);
+    draw_text(text, cx - size.width / 2.0, cy + size.offset_y / 2.0, font_size, color);
+}
+
+fn rgb(r: u8, g: u8, b: u8) -> Color {
+    Color::from_rgba(r, g, b, 255)
+}
+
+fn number_color(value: u32) -> Color {
+    match value {
+        2 => rgb(238, 228, 218),
+        4 => rgb(237, 224, 200),
+        8 => rgb(242, 177, 121),
+        16 => rgb(245, 149, 99),
+        32 => rgb(246, 124, 95),
+        64 => rgb(246, 94, 59),
+        128 => rgb(237, 207, 114),
+        256 => rgb(237, 204, 97),
+        512 => rgb(237, 200, 80),
+        1024 => rgb(237, 197, 63),
+        _ => rgb(237, 194, 46),
+    }
+}
+
+fn draw_tile(tile: Tile, rect: Rect) {
+    let (bg, fg, label) = match tile {
+        Tile::Empty => (rgb(205, 193, 180), WHITE, String::new()),
+        Tile::Num(v) => (number_color(v), if v <= 4 { DARK } else { WHITE }, v.to_string()),
+    };
+    draw_rectangle(rect.x, rect.y, rect.w, rect.h, bg);
+    if !label.is_empty() {
+        let font = (rect.w * 0.45).min(rect.w * 1.5 / label.len() as f32);
+        draw_centered(&label, rect.center().x, rect.center().y, font, fg);
+    }
+}
+
+fn draw(board: &Board) {
+    clear_background(BACKGROUND);
+
+    draw_text("ROGUELIKE 2048", BOARD_X, 55.0, 44.0, DARK);
+
+    draw_rectangle(BOARD_X, BOARD_Y, BOARD_PX, BOARD_PX, rgb(187, 173, 160));
+    for r in 0..board.size {
+        for c in 0..board.size {
+            draw_tile(board.cells[r][c], cell_rect(board.size, r, c));
+        }
     }
 }
