@@ -21,6 +21,38 @@ pub struct Board {
     pub cells: Vec<Vec<Tile>>,
 }
 
+fn merge(a: Tile, b: Tile) -> Option<Tile> {
+    match (a, b) {
+        (Tile::Num(x), Tile::Num(y)) if x == y => Some(Tile::Num(x * 2)),
+        _ => None,
+    }
+}
+
+pub fn slide_line(line: &[Tile]) -> (Vec<Tile>, Vec<usize>) {
+    let mut out = vec![Tile::Empty; line.len()];
+    let mut merged = Vec::new();
+    let mut pos = 0;
+    let mut can_merge = false;
+
+    for &tile in line {
+        if tile == Tile::Empty {
+            continue;
+        }
+        if can_merge {
+            if let Some(m) = merge(out[pos - 1], tile) {
+                out[pos - 1] = m;
+                merged.push(pos - 1);
+                can_merge = false;
+                continue;
+            }
+        }
+        out[pos] = tile;
+        pos += 1;
+        can_merge = true;
+    }
+    (out, merged)
+}
+
 impl Board {
     pub fn new(size: usize) -> Self {
         Board {
@@ -47,5 +79,24 @@ impl Board {
             let (r, c) = empty[gen_range(0, empty.len())];
             self.cells[r][c] = tile;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use Tile::*;
+
+    #[test]
+    fn merges_pairs_once() {
+        let (out, merged) = slide_line(&[Num(2), Num(2), Num(2), Num(2)]);
+        assert_eq!(out, vec![Num(4), Num(4), Empty, Empty]);
+        assert_eq!(merged, vec![0, 1]);
+    }
+
+    #[test]
+    fn slides_over_gaps() {
+        let (out, _) = slide_line(&[Empty, Num(4), Empty, Num(4)]);
+        assert_eq!(out, vec![Num(8), Empty, Empty, Empty]);
     }
 }
