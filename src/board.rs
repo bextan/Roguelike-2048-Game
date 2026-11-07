@@ -15,10 +15,22 @@ impl Tile {
     }
 }
 
+#[derive(Clone, Copy)]
+pub enum Dir {
+    Up,
+    Down,
+    Left,
+    Right,
+}
+
 #[derive(Clone)]
 pub struct Board {
     pub size: usize,
     pub cells: Vec<Vec<Tile>>,
+}
+
+pub struct MoveResult {
+    pub points: u32,
 }
 
 fn merge(a: Tile, b: Tile) -> Option<Tile> {
@@ -78,6 +90,47 @@ impl Board {
         if !empty.is_empty() {
             let (r, c) = empty[gen_range(0, empty.len())];
             self.cells[r][c] = tile;
+        }
+    }
+
+    fn lines(&self, dir: Dir) -> Vec<Vec<(usize, usize)>> {
+        let n = self.size;
+        (0..n)
+            .map(|i| {
+                (0..n)
+                    .map(|j| match dir {
+                        Dir::Left => (i, j),
+                        Dir::Right => (i, n - 1 - j),
+                        Dir::Up => (j, i),
+                        Dir::Down => (n - 1 - j, i),
+                    })
+                    .collect()
+            })
+            .collect()
+    }
+
+    pub fn slide(&mut self, dir: Dir) -> Option<MoveResult> {
+        let mut moved = false;
+        let mut result = MoveResult { points: 0 };
+
+        for line in self.lines(dir) {
+            let tiles: Vec<Tile> = line.iter().map(|&(r, c)| self.cells[r][c]).collect();
+            let (new_tiles, merged) = slide_line(&tiles);
+            if new_tiles != tiles {
+                moved = true;
+            }
+            for (k, &(r, c)) in line.iter().enumerate() {
+                self.cells[r][c] = new_tiles[k];
+            }
+            for k in merged {
+                result.points += new_tiles[k].value();
+            }
+        }
+
+        if moved {
+            Some(result)
+        } else {
+            None
         }
     }
 }

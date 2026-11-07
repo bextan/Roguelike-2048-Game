@@ -1,6 +1,6 @@
 mod board;
 
-use board::{Board, Tile};
+use board::{Board, Dir, Tile};
 use macroquad::prelude::*;
 
 const BOARD_X: f32 = 40.0;
@@ -29,8 +29,31 @@ async fn main() {
     board.place_random(Tile::Num(2));
 
     loop {
+        if let Some(dir) = read_dir() {
+            if board.slide(dir).is_some() {
+                board.place_random(Tile::Num(2));
+            }
+        }
         draw(&board);
         next_frame().await;
+    }
+}
+
+fn pressed(a: KeyCode, b: KeyCode) -> bool {
+    is_key_pressed(a) || is_key_pressed(b)
+}
+
+fn read_dir() -> Option<Dir> {
+    if pressed(KeyCode::Left, KeyCode::A) {
+        Some(Dir::Left)
+    } else if pressed(KeyCode::Right, KeyCode::D) {
+        Some(Dir::Right)
+    } else if pressed(KeyCode::Up, KeyCode::W) {
+        Some(Dir::Up)
+    } else if pressed(KeyCode::Down, KeyCode::S) {
+        Some(Dir::Down)
+    } else {
+        None
     }
 }
 
