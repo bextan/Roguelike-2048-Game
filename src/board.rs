@@ -133,6 +133,21 @@ impl Board {
             None
         }
     }
+
+    pub fn can_move(&self) -> bool {
+        [Dir::Up, Dir::Down, Dir::Left, Dir::Right]
+            .iter()
+            .any(|&dir| self.clone().slide(dir).is_some())
+    }
+
+    pub fn max_tile(&self) -> u32 {
+        self.cells
+            .iter()
+            .flatten()
+            .map(|t| t.value())
+            .max()
+            .unwrap_or(0)
+    }
 }
 
 #[cfg(test)]

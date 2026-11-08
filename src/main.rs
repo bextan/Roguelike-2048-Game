@@ -1,6 +1,8 @@
 mod board;
+mod game;
 
-use board::{Board, Dir, Tile};
+use board::{Dir, Tile};
+use game::Game;
 use macroquad::prelude::*;
 
 const BOARD_X: f32 = 40.0;
@@ -24,17 +26,11 @@ fn conf() -> Conf {
 #[macroquad::main(conf)]
 async fn main() {
     macroquad::rand::srand(macroquad::miniquad::date::now() as u64);
-    let mut board = Board::new(4);
-    board.place_random(Tile::Num(2));
-    board.place_random(Tile::Num(2));
+    let mut game = Game::new();
 
     loop {
-        if let Some(dir) = read_dir() {
-            if board.slide(dir).is_some() {
-                board.place_random(Tile::Num(2));
-            }
-        }
-        draw(&board);
+        handle_input(&mut game);
+        draw(&game);
         next_frame().await;
     }
 }
@@ -43,17 +39,15 @@ fn pressed(a: KeyCode, b: KeyCode) -> bool {
     is_key_pressed(a) || is_key_pressed(b)
 }
 
-fn read_dir() -> Option<Dir> {
+fn handle_input(game: &mut Game) {
     if pressed(KeyCode::Left, KeyCode::A) {
-        Some(Dir::Left)
+        game.do_move(Dir::Left);
     } else if pressed(KeyCode::Right, KeyCode::D) {
-        Some(Dir::Right)
+        game.do_move(Dir::Right);
     } else if pressed(KeyCode::Up, KeyCode::W) {
-        Some(Dir::Up)
+        game.do_move(Dir::Up);
     } else if pressed(KeyCode::Down, KeyCode::S) {
-        Some(Dir::Down)
-    } else {
-        None
+        game.do_move(Dir::Down);
     }
 }
 
@@ -104,15 +98,29 @@ fn draw_tile(tile: Tile, rect: Rect) {
     }
 }
 
-fn draw(board: &Board) {
+fn draw(game: &Game) {
     clear_background(BACKGROUND);
 
     draw_text("ROGUELIKE 2048", BOARD_X, 55.0, 44.0, DARK);
+    draw_text(
+        format!("Floor {}   Goal: make {}", game.floor, game.goal),
+        BOARD_X,
+        95.0,
+        30.0,
+        DARK,
+    );
+    draw_text(
+        format!("Moves left: {}   Score: {}", game.moves_left, game.score),
+        BOARD_X,
+        125.0,
+        26.0,
+        DARK,
+    );
 
     draw_rectangle(BOARD_X, BOARD_Y, BOARD_PX, BOARD_PX, rgb(187, 173, 160));
-    for r in 0..board.size {
-        for c in 0..board.size {
-            draw_tile(board.cells[r][c], cell_rect(board.size, r, c));
+    for r in 0..game.board.size {
+        for c in 0..game.board.size {
+            draw_tile(game.board.cells[r][c], cell_rect(game.board.size, r, c));
         }
     }
 }
