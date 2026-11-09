@@ -2,7 +2,7 @@ mod board;
 mod game;
 
 use board::{Dir, Tile};
-use game::Game;
+use game::{Game, State};
 use macroquad::prelude::*;
 
 const BOARD_X: f32 = 40.0;
@@ -40,6 +40,11 @@ fn pressed(a: KeyCode, b: KeyCode) -> bool {
 }
 
 fn handle_input(game: &mut Game) {
+    if matches!(game.state, State::GameOver) && is_key_pressed(KeyCode::R) {
+        *game = Game::new();
+        return;
+    }
+
     if pressed(KeyCode::Left, KeyCode::A) {
         game.do_move(Dir::Left);
     } else if pressed(KeyCode::Right, KeyCode::D) {
@@ -121,6 +126,24 @@ fn draw(game: &Game) {
     for r in 0..game.board.size {
         for c in 0..game.board.size {
             draw_tile(game.board.cells[r][c], cell_rect(game.board.size, r, c));
+        }
+    }
+
+    draw_centered("Arrows/WASD: move", 280.0, 690.0, 24.0, DARK);
+
+    match &game.state {
+        State::Playing => {}
+        State::GameOver => {
+            draw_rectangle(BOARD_X, BOARD_Y, BOARD_PX, BOARD_PX, Color::new(0.98, 0.97, 0.94, 0.75));
+            draw_centered("RUN OVER", 280.0, 330.0, 56.0, DARK);
+            draw_centered(
+                &format!("Reached floor {} with {} points", game.floor, game.score),
+                280.0,
+                380.0,
+                26.0,
+                DARK,
+            );
+            draw_centered("R: start a new run", 280.0, 430.0, 24.0, DARK);
         }
     }
 }
