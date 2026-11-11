@@ -40,6 +40,19 @@ fn pressed(a: KeyCode, b: KeyCode) -> bool {
 }
 
 fn handle_input(game: &mut Game) {
+    let click = is_mouse_button_pressed(MouseButton::Left);
+    let mouse = Vec2::from(mouse_position());
+
+    if matches!(game.state, State::Choosing(_)) {
+        for (i, key) in [KeyCode::Key1, KeyCode::Key2, KeyCode::Key3].into_iter().enumerate() {
+            if is_key_pressed(key) || (click && card_rect(i).contains(mouse)) {
+                game.choose(i);
+                return;
+            }
+        }
+        return;
+    }
+
     if matches!(game.state, State::GameOver) && is_key_pressed(KeyCode::R) {
         *game = Game::new();
         return;
@@ -64,6 +77,10 @@ fn cell_rect(size: usize, r: usize, c: usize) -> Rect {
         cell,
         cell,
     )
+}
+
+fn card_rect(i: usize) -> Rect {
+    Rect::new(BOARD_X, 260.0 + i as f32 * 130.0, BOARD_PX, 110.0)
 }
 
 fn draw_centered(text: &str, cx: f32, cy: f32, font_size: f32, color: Color) {
@@ -121,6 +138,7 @@ fn draw(game: &Game) {
         26.0,
         DARK,
     );
+    draw_text(format!("Luck: {}", game.luck), BOARD_X, 152.0, 24.0, DARK);
 
     draw_rectangle(BOARD_X, BOARD_Y, BOARD_PX, BOARD_PX, rgb(187, 173, 160));
     for r in 0..game.board.size {
@@ -133,6 +151,17 @@ fn draw(game: &Game) {
 
     match &game.state {
         State::Playing => {}
+        State::Choosing(options) => {
+            draw_rectangle(0.0, 0.0, screen_width(), screen_height(), Color::new(0.98, 0.97, 0.94, 0.9));
+            draw_centered(&format!("Floor {} cleared!", game.floor), 280.0, 200.0, 40.0, DARK);
+            draw_centered("Pick an upgrade (click or press 1-3)", 280.0, 235.0, 24.0, DARK);
+            for (i, upgrade) in options.iter().enumerate() {
+                let card = card_rect(i);
+                draw_rectangle(card.x, card.y, card.w, card.h, rgb(237, 207, 114));
+                draw_text(format!("{}. {}", i + 1, upgrade.name()), card.x + 20.0, card.y + 45.0, 34.0, WHITE);
+                draw_text(upgrade.description(), card.x + 20.0, card.y + 85.0, 24.0, DARK);
+            }
+        }
         State::GameOver => {
             draw_rectangle(BOARD_X, BOARD_Y, BOARD_PX, BOARD_PX, Color::new(0.98, 0.97, 0.94, 0.75));
             draw_centered("RUN OVER", 280.0, 330.0, 56.0, DARK);

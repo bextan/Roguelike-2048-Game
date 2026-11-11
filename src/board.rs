@@ -148,6 +148,14 @@ impl Board {
             .max()
             .unwrap_or(0)
     }
+
+    pub fn grow(&mut self) {
+        for row in &mut self.cells {
+            row.push(Tile::Empty);
+        }
+        self.size += 1;
+        self.cells.push(vec![Tile::Empty; self.size]);
+    }
 }
 
 #[cfg(test)]
