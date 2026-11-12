@@ -3,6 +3,7 @@ use macroquad::rand::{gen_range, ChooseRandom};
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Upgrade {
+    Undo,
     LuckySpawns,
     ExtraMoves,
     BiggerBoard,
@@ -11,6 +12,7 @@ pub enum Upgrade {
 impl Upgrade {
     pub fn name(self) -> &'static str {
         match self {
+            Upgrade::Undo => "Undo",
             Upgrade::LuckySpawns => "Lucky Spawns",
             Upgrade::ExtraMoves => "Extra Moves",
             Upgrade::BiggerBoard => "Bigger Board",
@@ -19,6 +21,7 @@ impl Upgrade {
 
     pub fn description(self) -> &'static str {
         match self {
+            Upgrade::Undo => "+1 undo on every floor",
             Upgrade::LuckySpawns => "More 4s spawn, and sometimes an 8",
             Upgrade::ExtraMoves => "+15 moves on every floor",
             Upgrade::BiggerBoard => "The board grows by one",
@@ -40,8 +43,12 @@ pub struct Game {
     pub moves_left: u32,
     pub score: u32,
 
+    pub undos_per_floor: u32,
+    pub undos_left: u32,
     pub luck: u32,
     pub extra_moves: u32,
+
+    last: Option<(Board, u32, u32)>,
 }
 
 impl Game {
@@ -53,8 +60,11 @@ impl Game {
             goal: 0,
             moves_left: 0,
             score: 0,
+            undos_per_floor: 0,
+            undos_left: 0,
             luck: 0,
             extra_moves: 0,
+            last: None,
         };
         game.spawn_tile();
         game.spawn_tile();
@@ -66,6 +76,8 @@ impl Game {
         self.floor = floor;
         self.goal = 64 << floor;
         self.moves_left = self.move_budget();
+        self.undos_left = self.undos_per_floor;
+        self.last = None;
         self.state = State::Playing;
     }
 
@@ -91,9 +103,11 @@ impl Game {
         if !matches!(self.state, State::Playing) {
             return;
         }
+        let before = (self.board.clone(), self.moves_left, self.score);
         let Some(result) = self.board.slide(dir) else {
             return;
         };
+        self.last = Some(before);
         self.score += result.points;
         self.moves_left -= 1;
         self.spawn_tile();
@@ -111,7 +125,7 @@ impl Game {
     }
 
     fn offer_upgrades(&self) -> Vec<Upgrade> {
-        let mut pool = vec![Upgrade::LuckySpawns, Upgrade::ExtraMoves];
+        let mut pool = vec![Upgrade::Undo, Upgrade::LuckySpawns, Upgrade::ExtraMoves];
         if self.board.size < 5 {
             pool.push(Upgrade::BiggerBoard);
         }
@@ -128,10 +142,26 @@ impl Game {
             return;
         };
         match upgrade {
+            Upgrade::Undo => self.undos_per_floor += 1,
             Upgrade::LuckySpawns => self.luck += 1,
             Upgrade::ExtraMoves => self.extra_moves += 15,
             Upgrade::BiggerBoard => self.board.grow(),
         }
         self.start_floor(self.floor + 1);
+    }
+
+    pub fn can_undo(&self) -> bool {
+        self.undos_left > 0 && self.last.is_some()
+    }
+
+    pub fn undo(&mut self) {
+        if !self.can_undo() || !matches!(self.state, State::Playing) {
+            return;
+        }
+        let (board, moves_left, score) = self.last.take().unwrap();
+        self.board = board;
+        self.moves_left = moves_left;
+        self.score = score;
+        self.undos_left -= 1;
     }
 }

@@ -58,6 +58,10 @@ fn handle_input(game: &mut Game) {
         return;
     }
 
+    if is_key_pressed(KeyCode::U) || is_key_pressed(KeyCode::Z) {
+        game.undo();
+    }
+
     if pressed(KeyCode::Left, KeyCode::A) {
         game.do_move(Dir::Left);
     } else if pressed(KeyCode::Right, KeyCode::D) {
@@ -138,7 +142,16 @@ fn draw(game: &Game) {
         26.0,
         DARK,
     );
-    draw_text(format!("Luck: {}", game.luck), BOARD_X, 152.0, 24.0, DARK);
+    draw_text(
+        format!(
+            "Undos: {}/{}   Luck: {}",
+            game.undos_left, game.undos_per_floor, game.luck
+        ),
+        BOARD_X,
+        152.0,
+        24.0,
+        DARK,
+    );
 
     draw_rectangle(BOARD_X, BOARD_Y, BOARD_PX, BOARD_PX, rgb(187, 173, 160));
     for r in 0..game.board.size {
@@ -147,7 +160,7 @@ fn draw(game: &Game) {
         }
     }
 
-    draw_centered("Arrows/WASD: move", 280.0, 690.0, 24.0, DARK);
+    draw_centered("Arrows/WASD: move    U: undo", 280.0, 690.0, 24.0, DARK);
 
     match &game.state {
         State::Playing => {}
