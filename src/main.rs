@@ -61,6 +61,25 @@ fn handle_input(game: &mut Game) {
     if is_key_pressed(KeyCode::U) || is_key_pressed(KeyCode::Z) {
         game.undo();
     }
+    if is_key_pressed(KeyCode::B) && game.can_bomb() {
+        game.bomb_mode = !game.bomb_mode;
+    }
+    if is_key_pressed(KeyCode::Escape) {
+        game.bomb_mode = false;
+    }
+
+    if game.bomb_mode {
+        if click {
+            for r in 0..game.board.size {
+                for c in 0..game.board.size {
+                    if cell_rect(game.board.size, r, c).contains(mouse) {
+                        game.use_bomb(r, c);
+                    }
+                }
+            }
+        }
+        return;
+    }
 
     if pressed(KeyCode::Left, KeyCode::A) {
         game.do_move(Dir::Left);
@@ -144,8 +163,8 @@ fn draw(game: &Game) {
     );
     draw_text(
         format!(
-            "Undos: {}/{}   Luck: {}",
-            game.undos_left, game.undos_per_floor, game.luck
+            "Bombs: {}   Undos: {}/{}   Luck: {}",
+            game.bombs, game.undos_left, game.undos_per_floor, game.luck
         ),
         BOARD_X,
         152.0,
@@ -160,7 +179,12 @@ fn draw(game: &Game) {
         }
     }
 
-    draw_centered("Arrows/WASD: move    U: undo", 280.0, 690.0, 24.0, DARK);
+    let help = if game.bomb_mode {
+        "Click a tile to blow it up (Esc to cancel)"
+    } else {
+        "Arrows/WASD: move    U: undo    B: bomb"
+    };
+    draw_centered(help, 280.0, 690.0, 24.0, DARK);
 
     match &game.state {
         State::Playing => {}

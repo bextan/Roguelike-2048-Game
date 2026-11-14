@@ -4,6 +4,7 @@ use macroquad::rand::{gen_range, ChooseRandom};
 #[derive(Clone, Copy, PartialEq)]
 pub enum Upgrade {
     Undo,
+    Bomb,
     LuckySpawns,
     ExtraMoves,
     BiggerBoard,
@@ -13,6 +14,7 @@ impl Upgrade {
     pub fn name(self) -> &'static str {
         match self {
             Upgrade::Undo => "Undo",
+            Upgrade::Bomb => "Bombs",
             Upgrade::LuckySpawns => "Lucky Spawns",
             Upgrade::ExtraMoves => "Extra Moves",
             Upgrade::BiggerBoard => "Bigger Board",
@@ -22,6 +24,7 @@ impl Upgrade {
     pub fn description(self) -> &'static str {
         match self {
             Upgrade::Undo => "+1 undo on every floor",
+            Upgrade::Bomb => "+2 bombs that destroy any tile",
             Upgrade::LuckySpawns => "More 4s spawn, and sometimes an 8",
             Upgrade::ExtraMoves => "+15 moves on every floor",
             Upgrade::BiggerBoard => "The board grows by one",
@@ -42,9 +45,11 @@ pub struct Game {
     pub goal: u32,
     pub moves_left: u32,
     pub score: u32,
+    pub bomb_mode: bool,
 
     pub undos_per_floor: u32,
     pub undos_left: u32,
+    pub bombs: u32,
     pub luck: u32,
     pub extra_moves: u32,
 
@@ -60,8 +65,10 @@ impl Game {
             goal: 0,
             moves_left: 0,
             score: 0,
+            bomb_mode: false,
             undos_per_floor: 0,
             undos_left: 0,
+            bombs: 0,
             luck: 0,
             extra_moves: 0,
             last: None,
@@ -125,7 +132,12 @@ impl Game {
     }
 
     fn offer_upgrades(&self) -> Vec<Upgrade> {
-        let mut pool = vec![Upgrade::Undo, Upgrade::LuckySpawns, Upgrade::ExtraMoves];
+        let mut pool = vec![
+            Upgrade::Undo,
+            Upgrade::Bomb,
+            Upgrade::LuckySpawns,
+            Upgrade::ExtraMoves,
+        ];
         if self.board.size < 5 {
             pool.push(Upgrade::BiggerBoard);
         }
@@ -143,6 +155,7 @@ impl Game {
         };
         match upgrade {
             Upgrade::Undo => self.undos_per_floor += 1,
+            Upgrade::Bomb => self.bombs += 2,
             Upgrade::LuckySpawns => self.luck += 1,
             Upgrade::ExtraMoves => self.extra_moves += 15,
             Upgrade::BiggerBoard => self.board.grow(),
@@ -163,5 +176,19 @@ impl Game {
         self.moves_left = moves_left;
         self.score = score;
         self.undos_left -= 1;
+    }
+
+    pub fn can_bomb(&self) -> bool {
+        self.bombs > 0 && matches!(self.state, State::Playing)
+    }
+
+    pub fn use_bomb(&mut self, r: usize, c: usize) {
+        if !self.can_bomb() || self.board.cells[r][c] == Tile::Empty {
+            return;
+        }
+        self.board.cells[r][c] = Tile::Empty;
+        self.bombs -= 1;
+        self.bomb_mode = false;
+        self.last = None;
     }
 }
