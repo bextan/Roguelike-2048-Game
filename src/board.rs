@@ -4,6 +4,7 @@ use macroquad::rand::gen_range;
 pub enum Tile {
     Empty,
     Num(u32),
+    Stone(u8),
 }
 
 impl Tile {
@@ -46,21 +47,28 @@ pub fn slide_line(line: &[Tile]) -> (Vec<Tile>, Vec<usize>) {
     let mut pos = 0;
     let mut can_merge = false;
 
-    for &tile in line {
-        if tile == Tile::Empty {
-            continue;
-        }
-        if can_merge {
-            if let Some(m) = merge(out[pos - 1], tile) {
-                out[pos - 1] = m;
-                merged.push(pos - 1);
+    for (i, &tile) in line.iter().enumerate() {
+        match tile {
+            Tile::Empty => {}
+            Tile::Stone(_) => {
+                out[i] = tile;
+                pos = i + 1;
                 can_merge = false;
-                continue;
+            }
+            _ => {
+                if can_merge {
+                    if let Some(m) = merge(out[pos - 1], tile) {
+                        out[pos - 1] = m;
+                        merged.push(pos - 1);
+                        can_merge = false;
+                        continue;
+                    }
+                }
+                out[pos] = tile;
+                pos += 1;
+                can_merge = true;
             }
         }
-        out[pos] = tile;
-        pos += 1;
-        can_merge = true;
     }
     (out, merged)
 }
@@ -174,5 +182,11 @@ mod tests {
     fn slides_over_gaps() {
         let (out, _) = slide_line(&[Empty, Num(4), Empty, Num(4)]);
         assert_eq!(out, vec![Num(8), Empty, Empty, Empty]);
+    }
+
+    #[test]
+    fn stone_is_a_wall() {
+        let (out, _) = slide_line(&[Num(2), Stone(2), Empty, Num(2)]);
+        assert_eq!(out, vec![Num(2), Stone(2), Num(2), Empty]);
     }
 }
