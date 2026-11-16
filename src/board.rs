@@ -32,6 +32,7 @@ pub struct Board {
 
 pub struct MoveResult {
     pub points: u32,
+    pub merged_at: Vec<(usize, usize)>,
 }
 
 fn merge(a: Tile, b: Tile) -> Option<Tile> {
@@ -119,7 +120,10 @@ impl Board {
 
     pub fn slide(&mut self, dir: Dir) -> Option<MoveResult> {
         let mut moved = false;
-        let mut result = MoveResult { points: 0 };
+        let mut result = MoveResult {
+            points: 0,
+            merged_at: Vec::new(),
+        };
 
         for line in self.lines(dir) {
             let tiles: Vec<Tile> = line.iter().map(|&(r, c)| self.cells[r][c]).collect();
@@ -132,6 +136,7 @@ impl Board {
             }
             for k in merged {
                 result.points += new_tiles[k].value();
+                result.merged_at.push(line[k]);
             }
         }
 
@@ -155,6 +160,26 @@ impl Board {
             .map(|t| t.value())
             .max()
             .unwrap_or(0)
+    }
+
+    pub fn hit_stones(&mut self, merged_at: &[(usize, usize)]) {
+        let n = self.size as i32;
+        for &(r, c) in merged_at {
+            for (dr, dc) in [(-1, 0), (1, 0), (0, -1), (0, 1)] {
+                let (nr, nc) = (r as i32 + dr, c as i32 + dc);
+                if nr < 0 || nc < 0 || nr >= n || nc >= n {
+                    continue;
+                }
+                let cell = &mut self.cells[nr as usize][nc as usize];
+                if let Tile::Stone(hits) = *cell {
+                    *cell = if hits <= 1 {
+                        Tile::Empty
+                    } else {
+                        Tile::Stone(hits - 1)
+                    };
+                }
+            }
+        }
     }
 
     pub fn grow(&mut self) {

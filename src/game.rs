@@ -118,6 +118,7 @@ impl Game {
         };
         self.last = Some(before);
         self.score += result.points;
+        self.board.hit_stones(&result.merged_at);
         self.moves_left -= 1;
         self.spawn_tile();
 
