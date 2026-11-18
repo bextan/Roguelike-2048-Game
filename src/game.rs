@@ -9,6 +9,7 @@ pub enum Upgrade {
     Bomb,
     LuckySpawns,
     ExtraMoves,
+    Wildcard,
     BiggerBoard,
 }
 
@@ -19,6 +20,7 @@ impl Upgrade {
             Upgrade::Bomb => "Bombs",
             Upgrade::LuckySpawns => "Lucky Spawns",
             Upgrade::ExtraMoves => "Extra Moves",
+            Upgrade::Wildcard => "Wildcard",
             Upgrade::BiggerBoard => "Bigger Board",
         }
     }
@@ -29,6 +31,7 @@ impl Upgrade {
             Upgrade::Bomb => "+2 bombs that destroy any tile",
             Upgrade::LuckySpawns => "More 4s spawn, and sometimes an 8",
             Upgrade::ExtraMoves => "+15 moves on every floor",
+            Upgrade::Wildcard => "A wild tile appears on every floor",
             Upgrade::BiggerBoard => "The board grows by one",
         }
     }
@@ -54,6 +57,7 @@ pub struct Game {
     pub bombs: u32,
     pub luck: u32,
     pub extra_moves: u32,
+    pub wilds: u32,
 
     last: Option<(Board, u32, u32)>,
 }
@@ -73,6 +77,7 @@ impl Game {
             bombs: 0,
             luck: 0,
             extra_moves: 0,
+            wilds: 0,
             last: None,
         };
         game.spawn_tile();
@@ -87,6 +92,9 @@ impl Game {
         self.moves_left = self.move_budget();
         self.undos_left = self.undos_per_floor;
         self.last = None;
+        for _ in 0..self.wilds {
+            self.board.place_random(Tile::Wild);
+        }
         self.state = State::Playing;
     }
 
@@ -145,6 +153,7 @@ impl Game {
             Upgrade::Bomb,
             Upgrade::LuckySpawns,
             Upgrade::ExtraMoves,
+            Upgrade::Wildcard,
         ];
         if self.board.size < 5 {
             pool.push(Upgrade::BiggerBoard);
@@ -166,6 +175,7 @@ impl Game {
             Upgrade::Bomb => self.bombs += 2,
             Upgrade::LuckySpawns => self.luck += 1,
             Upgrade::ExtraMoves => self.extra_moves += 15,
+            Upgrade::Wildcard => self.wilds += 1,
             Upgrade::BiggerBoard => self.board.grow(),
         }
         self.start_floor(self.floor + 1);

@@ -135,6 +135,7 @@ fn draw_tile(tile: Tile, rect: Rect) {
     let (bg, fg, label) = match tile {
         Tile::Empty => (rgb(205, 193, 180), WHITE, String::new()),
         Tile::Num(v) => (number_color(v), if v <= 4 { DARK } else { WHITE }, v.to_string()),
+        Tile::Wild => (rgb(150, 90, 210), WHITE, "WILD".to_string()),
         Tile::Stone(hits) => (rgb(100, 100, 105), WHITE, format!("STONE {hits}")),
     };
     draw_rectangle(rect.x, rect.y, rect.w, rect.h, bg);

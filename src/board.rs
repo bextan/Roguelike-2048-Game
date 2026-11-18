@@ -4,6 +4,7 @@ use macroquad::rand::gen_range;
 pub enum Tile {
     Empty,
     Num(u32),
+    Wild,
     Stone(u8),
 }
 
@@ -38,6 +39,7 @@ pub struct MoveResult {
 fn merge(a: Tile, b: Tile) -> Option<Tile> {
     match (a, b) {
         (Tile::Num(x), Tile::Num(y)) if x == y => Some(Tile::Num(x * 2)),
+        (Tile::Num(x), Tile::Wild) | (Tile::Wild, Tile::Num(x)) => Some(Tile::Num(x * 2)),
         _ => None,
     }
 }
@@ -213,5 +215,11 @@ mod tests {
     fn stone_is_a_wall() {
         let (out, _) = slide_line(&[Num(2), Stone(2), Empty, Num(2)]);
         assert_eq!(out, vec![Num(2), Stone(2), Num(2), Empty]);
+    }
+
+    #[test]
+    fn wild_merges_with_anything() {
+        let (out, _) = slide_line(&[Wild, Num(8), Empty, Empty]);
+        assert_eq!(out, vec![Num(16), Empty, Empty, Empty]);
     }
 }
