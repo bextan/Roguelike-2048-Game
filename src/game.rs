@@ -32,7 +32,7 @@ impl Upgrade {
             Upgrade::LuckySpawns => "More 4s spawn, and sometimes an 8",
             Upgrade::ExtraMoves => "+15 moves on every floor",
             Upgrade::Wildcard => "A wild tile appears on every floor",
-            Upgrade::BiggerBoard => "The board grows by one",
+            Upgrade::BiggerBoard => "RARE: the board grows by one",
         }
     }
 }
@@ -155,7 +155,7 @@ impl Game {
             Upgrade::ExtraMoves,
             Upgrade::Wildcard,
         ];
-        if self.board.size < 5 {
+        if self.board.size < 5 && gen_range(0, 4) == 0 {
             pool.push(Upgrade::BiggerBoard);
         }
         pool.shuffle();
