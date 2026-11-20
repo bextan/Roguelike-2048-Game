@@ -211,7 +211,16 @@ fn draw(game: &Game) {
                 26.0,
                 DARK,
             );
-            draw_centered("R: start a new run", 280.0, 430.0, 24.0, DARK);
+            let mut y = 430.0;
+            if game.can_undo() {
+                draw_centered("U: undo the last move", 280.0, y, 24.0, DARK);
+                y += 30.0;
+            }
+            if game.can_bomb() {
+                draw_centered("B: use a bomb", 280.0, y, 24.0, DARK);
+                y += 30.0;
+            }
+            draw_centered("R: start a new run", 280.0, y, 24.0, DARK);
         }
     }
 }

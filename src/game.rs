@@ -186,7 +186,7 @@ impl Game {
     }
 
     pub fn undo(&mut self) {
-        if !self.can_undo() || !matches!(self.state, State::Playing) {
+        if !self.can_undo() || matches!(self.state, State::Choosing(_)) {
             return;
         }
         let (board, moves_left, score) = self.last.take().unwrap();
@@ -194,10 +194,11 @@ impl Game {
         self.moves_left = moves_left;
         self.score = score;
         self.undos_left -= 1;
+        self.state = State::Playing;
     }
 
     pub fn can_bomb(&self) -> bool {
-        self.bombs > 0 && matches!(self.state, State::Playing)
+        self.bombs > 0 && self.moves_left > 0 && !matches!(self.state, State::Choosing(_))
     }
 
     pub fn use_bomb(&mut self, r: usize, c: usize) {
@@ -208,5 +209,6 @@ impl Game {
         self.bombs -= 1;
         self.bomb_mode = false;
         self.last = None;
+        self.state = State::Playing;
     }
 }
