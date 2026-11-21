@@ -1,8 +1,6 @@
 use crate::board::{Board, Dir, Tile};
 use macroquad::rand::{gen_range, ChooseRandom};
 
-const STONE_EVERY: u32 = 8;
-
 #[derive(Clone, Copy, PartialEq)]
 pub enum Upgrade {
     Undo,
@@ -99,7 +97,15 @@ impl Game {
     }
 
     fn move_budget(&self) -> u32 {
-        self.goal / 3 + 40 + self.extra_moves
+        self.goal / 3 + 50 + self.extra_moves
+    }
+
+    fn stone_every(&self) -> u32 {
+        if self.floor >= 4 {
+            7
+        } else {
+            10
+        }
     }
 
     fn spawn_tile(&mut self) {
@@ -131,7 +137,7 @@ impl Game {
         self.spawn_tile();
 
         let moves_used = self.move_budget() - self.moves_left;
-        if self.floor >= 2 && moves_used.is_multiple_of(STONE_EVERY) {
+        if self.floor >= 2 && moves_used.is_multiple_of(self.stone_every()) {
             self.board.place_random(Tile::Stone(2));
         }
 
