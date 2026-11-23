@@ -35,8 +35,18 @@ async fn main() {
     }
 }
 
-fn pressed(a: KeyCode, b: KeyCode) -> bool {
-    is_key_pressed(a) || is_key_pressed(b)
+impl TryFrom<KeyCode> for Dir {
+    type Error = ();
+
+    fn try_from(key: KeyCode) -> Result<Self, Self::Error> {
+        match key {
+            KeyCode::Left | KeyCode::A => Ok(Dir::Left),
+            KeyCode::Right | KeyCode::D => Ok(Dir::Right),
+            KeyCode::Up | KeyCode::W => Ok(Dir::Up),
+            KeyCode::Down | KeyCode::S => Ok(Dir::Down),
+            _ => Err(()),
+        }
+    }
 }
 
 fn handle_input(game: &mut Game) {
@@ -81,14 +91,11 @@ fn handle_input(game: &mut Game) {
         return;
     }
 
-    if pressed(KeyCode::Left, KeyCode::A) {
-        game.do_move(Dir::Left);
-    } else if pressed(KeyCode::Right, KeyCode::D) {
-        game.do_move(Dir::Right);
-    } else if pressed(KeyCode::Up, KeyCode::W) {
-        game.do_move(Dir::Up);
-    } else if pressed(KeyCode::Down, KeyCode::S) {
-        game.do_move(Dir::Down);
+    let dir = get_keys_pressed()
+        .into_iter()
+        .find_map(|key| Dir::try_from(key).ok());
+    if let Some(dir) = dir {
+        game.do_move(dir);
     }
 }
 
