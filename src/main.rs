@@ -53,11 +53,20 @@ fn handle_input(game: &mut Game) {
     let click = is_mouse_button_pressed(MouseButton::Left);
     let mouse = Vec2::from(mouse_position());
 
+    while let Some(ch) = get_char_pressed() {
+        let index = match ch {
+            '1' => 0,
+            '2' => 1,
+            '3' => 2,
+            _ => continue,
+        };
+        game.choose(index);
+    }
+
     if matches!(game.state, State::Choosing(_)) {
-        for (i, key) in [KeyCode::Key1, KeyCode::Key2, KeyCode::Key3].into_iter().enumerate() {
-            if is_key_pressed(key) || (click && card_rect(i).contains(mouse)) {
+        for i in 0..3 {
+            if click && card_rect(i).contains(mouse) {
                 game.choose(i);
-                return;
             }
         }
         return;
