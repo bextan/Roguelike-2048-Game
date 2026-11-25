@@ -1,38 +1,36 @@
 use crate::board::{Board, Dir, Tile};
 use macroquad::rand::{gen_range, ChooseRandom};
 
-#[derive(Clone, Copy, PartialEq)]
-pub enum Upgrade {
-    Undo,
-    Bomb,
-    LuckySpawns,
-    ExtraMoves,
-    Wildcard,
-    BiggerBoard,
+macro_rules! upgrades {
+    ($($variant:ident => $name:literal, $description:literal;)*) => {
+        #[derive(Clone, Copy, PartialEq)]
+        pub enum Upgrade {
+            $($variant,)*
+        }
+
+        impl Upgrade {
+            pub fn name(self) -> &'static str {
+                match self {
+                    $(Upgrade::$variant => $name,)*
+                }
+            }
+
+            pub fn description(self) -> &'static str {
+                match self {
+                    $(Upgrade::$variant => $description,)*
+                }
+            }
+        }
+    };
 }
 
-impl Upgrade {
-    pub fn name(self) -> &'static str {
-        match self {
-            Upgrade::Undo => "Undo",
-            Upgrade::Bomb => "Bombs",
-            Upgrade::LuckySpawns => "Lucky Spawns",
-            Upgrade::ExtraMoves => "Extra Moves",
-            Upgrade::Wildcard => "Wildcard",
-            Upgrade::BiggerBoard => "Bigger Board",
-        }
-    }
-
-    pub fn description(self) -> &'static str {
-        match self {
-            Upgrade::Undo => "+1 undo on every floor",
-            Upgrade::Bomb => "+2 bombs that destroy any tile",
-            Upgrade::LuckySpawns => "More 4s spawn, and sometimes an 8",
-            Upgrade::ExtraMoves => "+15 moves on every floor",
-            Upgrade::Wildcard => "A wild tile appears on every floor",
-            Upgrade::BiggerBoard => "RARE: the board grows by one",
-        }
-    }
+upgrades! {
+    Undo => "Undo", "+1 undo on every floor";
+    Bomb => "Bombs", "+2 bombs that destroy any tile";
+    LuckySpawns => "Lucky Spawns", "More 4s spawn, and sometimes an 8";
+    ExtraMoves => "Extra Moves", "+15 moves on every floor";
+    Wildcard => "Wildcard", "A wild tile appears on every floor";
+    BiggerBoard => "Bigger Board", "RARE: the board grows by one";
 }
 
 pub enum State {
