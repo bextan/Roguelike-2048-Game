@@ -1,5 +1,6 @@
 mod board;
 mod game;
+mod save;
 
 use board::{Dir, Tile};
 use game::{Game, State};
@@ -27,10 +28,19 @@ fn conf() -> Conf {
 async fn main() {
     macroquad::rand::srand(macroquad::miniquad::date::now() as u64);
     let mut game = Game::new();
+    let mut best = save::load_best().unwrap_or(0);
 
     loop {
         handle_input(&mut game);
-        draw(&game);
+
+        if matches!(game.state, State::GameOver) && game.score > best {
+            best = game.score;
+            if let Err(err) = save::save_best(best) {
+                eprintln!("Could not save the best score: {err}");
+            }
+        }
+
+        draw(&game, best);
         next_frame().await;
     }
 }
@@ -161,10 +171,13 @@ fn draw_tile(tile: Tile, rect: Rect) {
     }
 }
 
-fn draw(game: &Game) {
+fn draw(game: &Game, best: u32) {
     clear_background(BACKGROUND);
 
     draw_text("ROGUELIKE 2048", BOARD_X, 55.0, 44.0, DARK);
+    let best_text = format!("Best: {best}");
+    let width = measure_text(&best_text, None, 26, 1.0).width;
+    draw_text(&best_text, BOARD_X + BOARD_PX - width, 55.0, 26.0, DARK);
     draw_text(
         format!("Floor {}   Goal: make {}", game.floor, game.goal),
         BOARD_X,

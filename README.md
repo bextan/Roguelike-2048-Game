@@ -10,6 +10,7 @@ Lose once and the run is over.
 - The board carries over from floor to floor.
 - Clear a floor and you pick **1 of 3** random upgrades. Leftover moves give bonus points.
 - Run out of moves, or get stuck with no moves left, and the run ends.
+- Your best score is saved in `best_score.txt` and shown in the top right.
 
 ## Upgrades
 
@@ -57,8 +58,11 @@ cargo test
 
 - `src/board.rs` has the tiles and the board. `slide_line` slides one line to the left, and
   every direction reuses it, so new tile types only need handling in that one function.
-- `src/game.rs` has the run: floors, moves, upgrades, undo and bombs.
+- `src/game.rs` has the run: floors, moves, upgrades, undo and bombs. The `upgrades!` macro
+  builds the `Upgrade` enum with its names and descriptions from one table.
+- `src/save.rs` loads and saves the best score.
 - `src/main.rs` has the window, drawing and input (using [macroquad](https://macroquad.rs)).
+  Keys are turned into a direction with `Dir::try_from`.
 
 ## Ideas for later
 
